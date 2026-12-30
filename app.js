@@ -129,7 +129,8 @@
 
   /* ---------- list views ---------- */
 
-  function renderHome() {    var analogy = concepts.find(function (c) { return c.id === "who-how-where"; });
+  function renderHome() {
+    var analogy = concepts.find(function (c) { return c.id === "who-how-where"; });
     return (
       '<section class="hero">' +
         "<h1>Kadamba</h1>" +
@@ -538,7 +539,9 @@
   });
 
   document.addEventListener("keydown", function (e) {
-    if (e.key === "/" && document.activeElement !== searchInput) {
+    var active = document.activeElement;
+    var inFilter = active && active.id === "concept-filter";
+    if (e.key === "/" && active !== searchInput && !inFilter) {
       e.preventDefault();
       searchInput.focus();
     }
