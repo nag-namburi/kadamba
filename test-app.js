@@ -106,6 +106,40 @@ check("#/concepts/retrograde-planets", ["Chesta Bala", "Vakri", "Mahādasha"]);
 check("#/concepts/viparita-raja-yoga", ["Harsha Yoga", "Sarala", "Vimala", "Dusthāna"]);
 check("#/concepts/method-of-delineation", ["Result = Planet × Sign × House", "Naisargika Karakatva"]);
 
+// Search and the Concepts filter ignore accents, in both directions
+function typeInto(boxId, query) {
+  load(boxId === "concept-filter" ? "#/concepts" : "");
+  const els = {};
+  const docHandlers = [];
+  const el = (id) => (els[id] = els[id] || {
+    id, value: "", innerHTML: "", handlers: {},
+    addEventListener(type, fn) { this.handlers[type] = fn; }, focus() {}, blur() {},
+  });
+  global.document.getElementById = el;
+  global.document.addEventListener = (type, fn) => { if (type === "input") docHandlers.push(fn); };
+  delete require.cache[require.resolve(APP)];
+  require(APP);
+  el(boxId).value = query;
+  if (boxId === "search") {
+    el("search").handlers.input();
+    return el("app").innerHTML.replace(/<p class="page-sub">.*?<\/p>/, ""); // drop the echoed query
+  }
+  docHandlers.forEach((fn) => fn({ target: el(boxId) }));
+  return el("concept-grid").innerHTML;
+}
+function checkSearch(boxId, queries, mustContain) {
+  const results = queries.map((q) => typeInto(boxId, q));
+  const ok = results.every((html) => html === results[0] && html.includes(mustContain));
+  if (!ok) failures++;
+  console[ok ? "log" : "error"](`${ok ? "ok  " : "FAIL"} ${boxId}: ${queries.join(" = ")}`);
+}
+for (const box of ["search", "concept-filter"]) {
+  checkSearch(box, ["rasi", "Rāśi", "RĀŚI", "ra\u0304s\u0301i"], "#/concepts/interpreting-a-rasi");
+  checkSearch(box, ["drsti", "dṛṣṭi"], "#/concepts/");
+  checkSearch(box, ["विपरीत"], "#/concepts/viparita-raja-yoga");  // Devanagari still matches
+}
+checkSearch("search", ["sani", "Śani"], "#/concepts/naisargika-maitri"); // the planet page spells it "Shani"
+
 // 404s
 check("#/bogus", ["Not found"]);
 check("#/planets/bogus", ["Not found"]);

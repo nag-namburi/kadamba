@@ -171,11 +171,17 @@
     );
   }
 
+  /* Lowercase and drop Latin accents so "rasi" matches "Rāśi" (and vice versa).
+     Only U+0300–U+036F is removed, so Devanagari vowel signs stay intact. */
+  function searchText(s) {
+    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
   /* Searchable text for a concept (title, intro, category, all block content). */
   function conceptHay(c) {
-    return (c.title + " " + (c.intro || "") + " " +
+    return searchText(c.title + " " + (c.intro || "") + " " +
       (CATEGORY_LABELS[c.category] || c.category) + " " +
-      JSON.stringify(c.blocks)).toLowerCase();
+      JSON.stringify(c.blocks));
   }
 
   /* Concepts list with its own filter box (narrower than the global search). */
@@ -198,7 +204,7 @@
     var grid = document.getElementById("concept-grid");
     if (!grid) return;
     var empty = document.getElementById("concept-filter-empty");
-    var tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+    var tokens = searchText(q).split(/\s+/).filter(Boolean);
     var matches = concepts.filter(function (c) {
       var hay = conceptHay(c);
       return tokens.every(function (t) { return hay.indexOf(t) !== -1; });
@@ -402,21 +408,21 @@
       index.push({
         type: "Planets", url: "#/planets/" + p.id, title: p.name,
         subtitle: p.sanskritName + " — " + p.essence,
-        hay: [p.name, p.sanskritName, p.essence].concat(p.primarySignifications, p.represents, p.psychologicalQualities, p.professions).join(" ").toLowerCase()
+        hay: searchText([p.name, p.sanskritName, p.essence].concat(p.primarySignifications, p.represents, p.psychologicalQualities, p.professions).join(" "))
       });
     });
     signs.forEach(function (s) {
       index.push({
         type: "Signs", url: "#/signs/" + s.id, title: s.name,
         subtitle: s.sanskritName + " — ruled by " + s.ruler,
-        hay: [s.name, s.sanskritName, s.ruler, s.element, s.modality, s.purushartha, s.gender, s.nature, s.purusharthaNote || ""].concat(s.characteristics, s.strengths, s.weaknesses, s.bodyParts || []).join(" ").toLowerCase()
+        hay: searchText([s.name, s.sanskritName, s.ruler, s.element, s.modality, s.purushartha, s.gender, s.nature, s.purusharthaNote || ""].concat(s.characteristics, s.strengths, s.weaknesses, s.bodyParts || []).join(" "))
       });
     });
     houses.forEach(function (h) {
       index.push({
         type: "Houses", url: "#/houses/" + h.id, title: h.name,
         subtitle: h.sanskritName,
-        hay: [h.name, h.sanskritName, h.purushartha].concat(h.primarySignifications, h.represents, h.questionsItAnswers, h.naturalKarakas, h.classifications).join(" ").toLowerCase()
+        hay: searchText([h.name, h.sanskritName, h.purushartha].concat(h.primarySignifications, h.represents, h.questionsItAnswers, h.naturalKarakas, h.classifications).join(" "))
       });
     });
     concepts.forEach(function (c) {
@@ -432,7 +438,7 @@
   var searchIndex = buildSearchIndex();
 
   function renderSearch(query) {
-    var tokens = query.toLowerCase().split(/\s+/).filter(Boolean);
+    var tokens = searchText(query).split(/\s+/).filter(Boolean);
     var hits = searchIndex.filter(function (entry) {
       return tokens.every(function (t) { return entry.hay.indexOf(t) !== -1; });
     });
